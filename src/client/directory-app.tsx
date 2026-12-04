@@ -17,7 +17,7 @@ import { useSseUpdates } from "./hooks/use-sse-updates.js";
 import { getFileNameFromPath } from "./lib/path-utils.js";
 import { printInNewWindow } from "./lib/print-window.js";
 
-function print({ url, title }: PrintRequest): void {
+function savePdf({ url, title }: PrintRequest): void {
   if (!printInNewWindow(url, title, (u) => window.open(u, "_blank"))) {
     window.alert(
       "Pop-ups are blocked. Allow pop-ups for this site to save as PDF.",
@@ -122,7 +122,7 @@ export function DirectoryApp({
             currentName={fileTitle}
             contentType={contentType}
             directories={pdfDirectories}
-            onPrint={print}
+            onPrint={savePdf}
           />
         }
       />

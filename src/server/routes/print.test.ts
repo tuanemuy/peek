@@ -8,11 +8,13 @@ import { createPrintRoutes } from "./print.js";
 
 const testDir = join(import.meta.dirname, "__test_fixture_print__");
 const outsideDir = join(import.meta.dirname, "__test_fixture_print_outside__");
+// Kept apart so that the browsed directory of testDir stays under the limit.
+const limitDir = join(import.meta.dirname, "__test_fixture_print_limit__");
 const CUSTOM_CSS = ".markdown-body { --peek-custom: 1; }";
 
-function write(path: string, content: string): void {
-  mkdirSync(join(testDir, path, ".."), { recursive: true });
-  writeFileSync(join(testDir, path), content);
+function write(path: string, content: string, base = testDir): void {
+  mkdirSync(join(base, path, ".."), { recursive: true });
+  writeFileSync(join(base, path), content);
 }
 
 beforeAll(async () => {
@@ -30,10 +32,11 @@ beforeAll(async () => {
   write("secret.md", "# Secret");
   write("site/index.html", "<h1>Only Html</h1>");
   for (let i = 0; i < PDF_MAX_FILES; i++) {
-    write(`exact/${String(i).padStart(3, "0")}.md`, `# Exact ${i}`);
-    write(`over/${String(i).padStart(3, "0")}.md`, `# Over ${i}`);
+    const name = `${String(i).padStart(3, "0")}.md`;
+    write(`exact/${name}`, `# Exact ${i}`, limitDir);
+    write(`over/${name}`, `# Over ${i}`, limitDir);
   }
-  write("over/extra.md", "# Extra");
+  write("over/extra.md", "# Extra", limitDir);
   writeFileSync(join(outsideDir, "outside.md"), "# Outside");
   symlinkSync(join(outsideDir, "outside.md"), join(testDir, "escape.md"));
   await initMarkdown();
@@ -42,6 +45,7 @@ beforeAll(async () => {
 afterAll(() => {
   rmSync(testDir, { recursive: true, force: true });
   rmSync(outsideDir, { recursive: true, force: true });
+  rmSync(limitDir, { recursive: true, force: true });
 });
 
 function createApp() {
@@ -49,6 +53,14 @@ function createApp() {
     testDir,
     { contentCss: CUSTOM_CSS },
     createFileTreeCache(testDir),
+  );
+}
+
+function createLimitApp() {
+  return createPrintRoutes(
+    limitDir,
+    { contentCss: "" },
+    createFileTreeCache(limitDir),
   );
 }
 
@@ -129,41 +141,43 @@ describe("GET /__peek/print?dir=", () => {
     ]);
   });
 
-  it("counts every file of the tree for an empty dir", async () => {
-    // exact/ and over/ together hold far more than the limit.
+  it("renders the browsed directory for an empty dir, titled after it", async () => {
     const res = await createApp().request("/__peek/print?dir=");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    expect(html).toContain("<title>__test_fixture_print__</title>");
+    const order = ["Reference</h1>", "Guide</h1>", "Readme</h1>"].map((h) =>
+      html.indexOf(h),
+    );
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(articles(html)).toHaveLength(3);
+  });
+
+  it("leaves out files excluded by .gitignore, HTML files and symlinks out of the tree", async () => {
+    const html = await (await createApp().request("/__peek/print?dir=")).text();
+    expect(html).not.toContain("Hidden");
+    expect(html).not.toContain("Secret");
+    expect(html).not.toContain("Html Page");
+    expect(html).not.toContain("Only Html");
+    expect(html).not.toContain("Outside");
+  });
+
+  it("counts every file under the browsed directory toward the limit", async () => {
+    // exact/ and over/ are each within reach of the limit; together they pass it.
+    const res = await createLimitApp().request("/__peek/print?dir=");
     expect(res.status).toBe(422);
   });
 
-  it("renders the browsed directory for an empty dir, titled after it", async () => {
-    const docsDir = join(testDir, "docs");
-    const res = await createPrintRoutes(
-      docsDir,
-      { contentCss: "" },
-      createFileTreeCache(docsDir),
-    ).request("/__peek/print?dir=");
-    expect(res.status).toBe(200);
-    const html = await res.text();
-    expect(html).toContain("<title>docs</title>");
-    expect(articles(html)).toHaveLength(2);
-  });
-
-  it("leaves out files excluded by .gitignore", async () => {
-    const html = await (
-      await createApp().request("/__peek/print?dir=exact")
-    ).text();
-    expect(html).not.toContain("Hidden");
-    expect(html).not.toContain("Secret");
-  });
-
   it(`renders exactly ${PDF_MAX_FILES} files`, async () => {
-    const res = await createApp().request("/__peek/print?dir=exact");
+    const res = await createLimitApp().request("/__peek/print?dir=exact");
     expect(res.status).toBe(200);
     expect(articles(await res.text())).toHaveLength(PDF_MAX_FILES);
   });
 
   it(`refuses more than ${PDF_MAX_FILES} files`, async () => {
-    const res = await createApp().request("/__peek/print?dir=over");
+    const res = await createLimitApp().request("/__peek/print?dir=over");
     expect(res.status).toBe(422);
     expect(await res.text()).toBe(
       `Too many Markdown files: ${PDF_MAX_FILES + 1} (limit ${PDF_MAX_FILES})`,

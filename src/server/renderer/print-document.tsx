@@ -1,6 +1,6 @@
 import renderToString from "preact-render-to-string";
 import type { ResolvedStyles } from "../../lib/styles.js";
-import globalCss from "./global.css?inline";
+import { PageStyles } from "./page-styles.js";
 
 type PrintDocumentProps = {
   readonly title: string;
@@ -21,12 +21,7 @@ export function PrintDocument({ title, styles, contents }: PrintDocumentProps) {
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>{title}</title>
-        <style dangerouslySetInnerHTML={{ __html: globalCss }} />
-        <style
-          dangerouslySetInnerHTML={{
-            __html: styles.contentCss.replaceAll("</style", "<\\/style"),
-          }}
-        />
+        <PageStyles styles={styles} />
       </head>
       {/* print-color-adjust keeps code block backgrounds, which browsers drop from print by default. */}
       <body class="bg-background text-foreground [print-color-adjust:exact]">

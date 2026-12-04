@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { ContentType } from "../../core/content-type.js";
 import {
   type DirectoryPdfEntry,
-  type DirectoryPdfStatus,
   directoryPdfStatus,
   directoryPrintRequest,
   filePrintRequest,
@@ -17,17 +16,25 @@ import { menuKeyAction } from "./menu-keys.js";
 const ITEM_CLASS =
   "flex items-center gap-x-3 w-full py-2 px-3 text-left text-sm text-foreground rounded-md enabled:cursor-pointer enabled:hover:bg-sidebar-accent focus-visible:bg-sidebar-accent disabled:opacity-50";
 
-function directoryDescription(
-  status: DirectoryPdfStatus,
-  count: number,
-): string {
+/** How the menu shows a directory with `count` Markdown files. */
+export function directoryItemState(count: number): {
+  readonly description: string;
+  readonly disabled: boolean;
+} {
+  const status = directoryPdfStatus(count);
   switch (status) {
     case "empty":
-      return "No Markdown files";
+      return { description: "No Markdown files", disabled: true };
     case "too-many":
-      return `More than ${PDF_MAX_FILES} Markdown files`;
+      return {
+        description: `More than ${PDF_MAX_FILES} Markdown files`,
+        disabled: true,
+      };
     case "ok":
-      return `${count} Markdown file${count === 1 ? "" : "s"}`;
+      return {
+        description: `${count} Markdown file${count === 1 ? "" : "s"}`,
+        disabled: false,
+      };
   }
 }
 
@@ -163,7 +170,11 @@ export function PdfMenu({
           onKeyDown={onMenuKeyDown}
           class="absolute end-0 top-full mt-1 z-60 w-64 max-w-[calc(100vw-1rem)] p-1 bg-background border border-muted-foreground/25 rounded-lg shadow-lg"
         >
-          <p class="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+          {/* Named by the button through aria-labelledby; a menu holds only items. */}
+          <p
+            aria-hidden="true"
+            class="px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground"
+          >
             Save as PDF
           </p>
           <MenuItem
@@ -174,17 +185,16 @@ export function PdfMenu({
           />
           <hr class="my-1 border-border" />
           {directories.map((directory) => {
-            const status = directoryPdfStatus(directory.markdownFileCount);
+            const { description, disabled } = directoryItemState(
+              directory.markdownFileCount,
+            );
             return (
               <MenuItem
                 key={directory.path ?? ""}
                 icon={<FolderIcon class="shrink-0 size-4" />}
                 label={directory.name}
-                description={directoryDescription(
-                  status,
-                  directory.markdownFileCount,
-                )}
-                disabled={status !== "ok"}
+                description={description}
+                disabled={disabled}
                 onSelect={() => select(directoryPrintRequest(directory))}
               />
             );
