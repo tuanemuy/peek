@@ -10,6 +10,7 @@ Markdown and HTML preview CLI with live reload. Spins up a local web server and 
 - **Syntax highlighting** - Code blocks are highlighted with Shiki
 - **Custom CSS** - Customize Markdown styles via `--css` flag or `~/.config/peek/style.css`
 - **Dark / Light theme** - Built-in theme toggle
+- **Save as PDF** - In directory mode, save the shown file, or all Markdown files under a directory, as a PDF without the header and sidebar
 
 ## Requirements
 
@@ -69,6 +70,15 @@ peek serves these files from the browsed directory (directory mode) or from the 
 - Styles and scripts: `css`, `js`, `mjs`
 - Fonts: `woff`, `woff2`, `ttf`, `otf`
 - HTML: `html`, `htm`
+
+## Save as PDF
+
+In directory mode, the **Save as PDF** button in the header opens a menu:
+
+- **This file** - The shown file. Markdown prints in the light theme; an HTML file prints as its own page, whole.
+- **A directory** - The browsed directory or a directory containing the shown file. All Markdown files under it, as listed in the file tree (so without files excluded by `.gitignore`), go into one PDF, each starting on a new page. HTML files are left out, and a directory with more than 200 Markdown files cannot be saved.
+
+The choice opens in a new tab with the browser's print dialog. Choose **Save as PDF** as the destination; the file is named after the file (`README.md` → `README.pdf`) or the directory (`docs` → `docs.pdf`). Allow pop-ups for the peek URL if the browser blocks the new tab.
 
 ## Custom CSS
 

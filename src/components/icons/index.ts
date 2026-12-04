@@ -1,5 +1,6 @@
 export { ChevronDownIcon } from "./chevron-down-icon.js";
 export { ExternalLinkIcon } from "./external-link-icon.js";
+export { FileDownIcon } from "./file-down-icon.js";
 export { FileIcon } from "./file-icon.js";
 export { FolderIcon } from "./folder-icon.js";
 export { MoonIcon } from "./moon-icon.js";

@@ -16,6 +16,7 @@ import { createApiRoutes } from "./routes/api.js";
 import { createDirectoryRoutes } from "./routes/directory.js";
 import { createFileRoutes } from "./routes/file.js";
 import { createHtmlFileRoutes } from "./routes/html-file.js";
+import { createPrintRoutes } from "./routes/print.js";
 import { createRawRoutes } from "./routes/raw.js";
 import type { SseManager } from "./routes/sse.js";
 import { createSseManager } from "./routes/sse.js";
@@ -134,6 +135,11 @@ function createApp(ctx: AppContext, sse: SseManager): Hono {
       treeCache: ctx.treeCache,
     };
     app.route("/", createApiRoutes(apiConfig));
+    // Registered before the directory routes, whose `/:path{.+}` matches too.
+    app.route(
+      "/",
+      createPrintRoutes(ctx.targetPath, ctx.styles, ctx.treeCache),
+    );
     app.route(
       "/",
       createDirectoryRoutes(ctx.targetPath, ctx.styles, ctx.treeCache),
