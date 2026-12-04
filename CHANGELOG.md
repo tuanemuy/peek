@@ -1,3 +1,11 @@
+## [1.12.1](https://github.com/tuanemuy/peek/compare/v1.12.0...v1.12.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* keep the global Response so Shiki can load its WASM engine ([04c8ea1](https://github.com/tuanemuy/peek/commit/04c8ea122e88a64f25029b1fa3e2f7553bc04292)), closes [#156](https://github.com/tuanemuy/peek/issues/156)
+* require Node 22.3.0, where Response.bytes() exists ([e9f7815](https://github.com/tuanemuy/peek/commit/e9f78156199c4b8bd2529d9791b3989c811c3f5f)), closes [#159](https://github.com/tuanemuy/peek/issues/159)
+
 # [1.12.0](https://github.com/tuanemuy/peek/compare/v1.11.0...v1.12.0) (2026-12-04)
 
 
