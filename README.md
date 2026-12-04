@@ -14,7 +14,7 @@ Markdown and HTML preview CLI with live reload. Spins up a local web server and 
 
 ## Requirements
 
-- Node.js >= 22.0.0
+- Node.js >= 22.3.0
 
 ## Install
 

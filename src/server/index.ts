@@ -211,6 +211,10 @@ export async function startServer(
     fetch: app.fetch,
     hostname: config.hostname,
     port: config.port,
+    // The lightweight global `Response` it installs inherits `bytes()` from
+    // Node's `Response` but cannot run it, and Shiki's WASM loader calls
+    // `bytes()` on the first highlighted code block.
+    overrideGlobalObjects: false,
   });
 
   await new Promise<void>((resolve, reject) => {

@@ -1,0 +1,51 @@
+name: Smoke
+
+# Installs the packed package without our lockfile, as `npm install -g` does,
+# so it also catches breakage from new releases of dependencies. The schedule
+# catches releases that land without any change to this repository.
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22.3.0 is the lower bound of `engines.node` in package.json.
+        node-version: [22.3.0, 22, 24]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # The build tools need a newer Node than the published package does, so
+      # build on 24 and switch to the matrix version only for the smoke test.
+      - name: Setup Node.js for the build
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          package_json_file: package.json
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Setup Node.js for the smoke test
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Smoke test the packed package
+        run: node --version && pnpm test:smoke
