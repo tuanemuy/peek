@@ -12,6 +12,7 @@ import {
 } from "../../core/pdf.js";
 import type { SlashPath } from "../../core/slash-path.js";
 import { FileDownIcon, FileIcon, FolderIcon } from "../icons/index.js";
+import { menuKeyAction } from "./menu-keys.js";
 
 const ITEM_CLASS =
   "flex items-center gap-x-3 w-full py-2 px-3 text-left text-sm text-foreground rounded-md enabled:cursor-pointer enabled:hover:bg-sidebar-accent focus-visible:bg-sidebar-accent disabled:opacity-50";
@@ -114,28 +115,20 @@ export function PdfMenu({
 
   const onMenuKeyDown = (e: KeyboardEvent) => {
     const enabled = items();
-    const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
-    switch (e.key) {
-      case "ArrowDown":
-        enabled[(index + 1) % enabled.length]?.focus();
-        break;
-      case "ArrowUp":
-        enabled[(index - 1 + enabled.length) % enabled.length]?.focus();
-        break;
-      case "Home":
-        enabled[0]?.focus();
-        break;
-      case "End":
-        enabled[enabled.length - 1]?.focus();
-        break;
-      case "Escape":
-        close();
-        break;
-      case "Tab":
-        setOpen(false);
-        return;
-      default:
-        return;
+    const action = menuKeyAction(
+      e.key,
+      enabled.indexOf(document.activeElement as HTMLButtonElement),
+      enabled.length,
+    );
+    if (!action) return;
+    if (action.type === "focus") {
+      enabled[action.index]?.focus();
+    } else if (action.returnFocus) {
+      close();
+    } else {
+      // Tab moves focus on by itself.
+      setOpen(false);
+      return;
     }
     e.preventDefault();
   };
