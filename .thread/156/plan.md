@@ -15,7 +15,7 @@
 - `src/server/index.ts`: `serve()` に `overrideGlobalObjects: false` を渡す。`globalThis.Request` と `globalThis.Response` は Node 本体のまま残る。Hono のハンドラーが返す `Response` は Node 本体のもので、`@hono/node-server` はそれをそのまま書き出す
 - `src/server/index.test.ts`: `describe("startServer / Shiki highlighting")` に、ファイルモードとディレクトリモードで `startServer` した後に `new Response("ok").bytes()` が動くテストと、ファイルモードでコードブロック入りの Markdown を `GET /` するテストを足す。サーバーを起動するヘルパーは `startMarkdownServer` としてファイルの先頭に出し、`startServer / relative assets` と共有する
 - `scripts/smoke-pack.mjs`・`package.json` の `test:smoke`: ビルド済みのパッケージを `npm pack` し、一時ディレクトリに lockfile なしで `npm install` する。ファイルモードとディレクトリモードを別々のプロセスで起動し、それぞれで最初にハイライトする要求が 200 を返し、`class="shiki` を含むことを確かめる
-- `.github/workflows/smoke.yml`: `pull_request`（main）・毎日 00:00 UTC の `schedule`・`workflow_dispatch` で、Node 22.3.0（`engines.node` の下限）/ 22 / 24 に対して `pnpm build` → `pnpm test:smoke` を走らせる
+- `.github/workflows/smoke.yml`: `pull_request`（main）・毎日 00:00 UTC の `schedule`・`workflow_dispatch` で、Node 24 で `pnpm build` した後、Node 22.3.0（`engines.node` の下限）/ 22 / 24 のそれぞれで `pnpm test:smoke` を走らせる。ビルドのツール（PostCSS のプラグイン）は Node 22.3.0 では動かないので、ビルドだけ Node 24 で行う
 - `package.json` の `engines.node` と `README.md` の Requirements: `>=22.0.0` を `>=22.3.0` にする（#159）
 
 ## 要求の項目と AC
