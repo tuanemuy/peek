@@ -17,7 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [22, 24]
+        # 22.3.0 is the lower bound of `engines.node` in package.json.
+        node-version: [22.3.0, 22, 24]
 
     steps:
       - name: Checkout code

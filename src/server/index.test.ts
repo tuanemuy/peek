@@ -33,6 +33,29 @@ function getFreePort(): Promise<number> {
   });
 }
 
+type MarkdownServerConfig =
+  | { readonly mode: "directory"; readonly targetPath: string }
+  | {
+      readonly mode: "file";
+      readonly contentType: "markdown";
+      readonly targetPath: string;
+    };
+
+async function startMarkdownServer(
+  config: MarkdownServerConfig,
+): Promise<{ readonly server: ServerInstance; readonly port: number }> {
+  const styles = await resolveStyles();
+  if (!styles.ok) throw new Error("Failed to resolve styles");
+  const port = await getFreePort();
+  const server = await startServer({
+    ...config,
+    port,
+    hostname: "localhost",
+    styles: styles.value,
+  });
+  return { server, port };
+}
+
 const baseConfig = {
   targetPath: htmlFile,
   mode: "file" as const,
@@ -179,7 +202,7 @@ describe("startServer / shutdown lifecycle", () => {
   });
 });
 
-describe("startServer / relative assets", () => {
+describe("startServer / Shiki highlighting", () => {
   let server: ServerInstance | undefined;
 
   beforeAll(async () => {
@@ -192,29 +215,17 @@ describe("startServer / relative assets", () => {
   });
 
   async function startWithStyles(
-    config:
-      | { readonly mode: "directory"; readonly targetPath: string }
-      | {
-          readonly mode: "file";
-          readonly contentType: "markdown";
-          readonly targetPath: string;
-        },
+    config: MarkdownServerConfig,
   ): Promise<number> {
-    const styles = await resolveStyles();
-    if (!styles.ok) throw new Error("Failed to resolve styles");
-    const port = await getFreePort();
-    server = await startServer({
-      ...config,
-      port,
-      hostname: "localhost",
-      styles: styles.value,
-    });
-    return port;
+    const started = await startMarkdownServer(config);
+    server = started.server;
+    return started.port;
   }
 
   // Shiki loads its WASM engine on the first highlighted block, after the
-  // server is listening. Its loader calls `Response.prototype.bytes()`, which
-  // @hono/node-server's lightweight global `Response` does not implement.
+  // server is listening, and its loader calls `Response.prototype.bytes()`.
+  // @hono/node-server's lightweight global `Response` inherits that method
+  // from Node's `Response` but cannot run it.
   const modes = [
     {
       mode: "file",
@@ -242,6 +253,27 @@ describe("startServer / relative assets", () => {
     expect(page.status).toBe(200);
     expect(await page.text()).toContain('class="shiki');
   });
+});
+
+describe("startServer / relative assets", () => {
+  let server: ServerInstance | undefined;
+
+  beforeAll(async () => {
+    await initMarkdown();
+  });
+
+  afterEach(async () => {
+    await server?.shutdown().catch(() => {});
+    server = undefined;
+  });
+
+  async function startWithStyles(
+    config: MarkdownServerConfig,
+  ): Promise<number> {
+    const started = await startMarkdownServer(config);
+    server = started.server;
+    return started.port;
+  }
 
   it("serves assets next to the file in HTML file mode", async () => {
     const port = await getFreePort();

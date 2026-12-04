@@ -1,4 +1,4 @@
-# Issue #156 契約: コードブロックを含む Markdown を開くと 500 になる
+# Issue #156・#159 契約: コードブロックを含む Markdown を開くと 500 になる
 
 ## 目的
 
@@ -8,14 +8,15 @@
 
 - WASM の読み込みはプロセスで 1 回だけ起きる。壊れるのは、プロセスで最初にハイライトした経路になる
 - `@shikijs/engine-oniguruma` 4.3.1 の WASM ローダーは、埋め込んだバイト列を `WebAssembly.instantiate` に直接渡し、`Response` を使わない（npm の 4.3.1 の `dist/wasm-inlined.mjs` で確認）
-- `Response.prototype.bytes()` は Node 22.3.0 から存在する（22.0.0 は `undefined`、22.3.0 と 22.12.0 は `function` を実測）
+- `Response.prototype.bytes()` は Node 22.3.0 から存在する（22.0.0 は `undefined`、22.3.0 と 22.12.0 は `function` を実測）。22.0〜22.2 では、`serve()` の差し替えとは関係なく Shiki 4.6.0 の WASM ローダーが `bytes is not a function` で失敗する（#159）
 
 ## 変更
 
 - `src/server/index.ts`: `serve()` に `overrideGlobalObjects: false` を渡す。`globalThis.Request` と `globalThis.Response` は Node 本体のまま残る。Hono のハンドラーが返す `Response` は Node 本体のもので、`@hono/node-server` はそれをそのまま書き出す
-- `src/server/index.test.ts`: ファイルモードとディレクトリモードで `startServer` した後に `new Response("ok").bytes()` が動くテストと、ファイルモードでコードブロック入りの Markdown を `GET /` するテストを足す
+- `src/server/index.test.ts`: `describe("startServer / Shiki highlighting")` に、ファイルモードとディレクトリモードで `startServer` した後に `new Response("ok").bytes()` が動くテストと、ファイルモードでコードブロック入りの Markdown を `GET /` するテストを足す。サーバーを起動するヘルパーは `startMarkdownServer` としてファイルの先頭に出し、`startServer / relative assets` と共有する
 - `scripts/smoke-pack.mjs`・`package.json` の `test:smoke`: ビルド済みのパッケージを `npm pack` し、一時ディレクトリに lockfile なしで `npm install` する。ファイルモードとディレクトリモードを別々のプロセスで起動し、それぞれで最初にハイライトする要求が 200 を返し、`class="shiki` を含むことを確かめる
-- `.github/workflows/smoke.yml`: `pull_request`（main）・毎日 00:00 UTC の `schedule`・`workflow_dispatch` で、Node 22 / 24 に対して `pnpm build` → `pnpm test:smoke` を走らせる
+- `.github/workflows/smoke.yml`: `pull_request`（main）・毎日 00:00 UTC の `schedule`・`workflow_dispatch` で、Node 22.3.0（`engines.node` の下限）/ 22 / 24 に対して `pnpm build` → `pnpm test:smoke` を走らせる
+- `package.json` の `engines.node` と `README.md` の Requirements: `>=22.0.0` を `>=22.3.0` にする（#159）
 
 ## 要求の項目と AC
 
@@ -29,6 +30,7 @@
 | R5 lockfile なしでインストールしたパッケージのスモークテストが PR で走る | AC4, AC5 |
 | R6 同じスモークテストが定期実行で走る | AC5 |
 | R7 依存の新しいリリースで壊れたことに気づける | AC4, AC5 |
+| R8 `engines` が支える Node のすべての版で、R1・R2 が成り立つ（#159。ユーザーの答えでこの PR に入れた） | AC6 |
 
 「グローバルにインストールした peek」は、lockfile を使わずに依存の範囲から最新を入れたパッケージと読む。AC4 がこれを確かめる。AC1・AC2 はリポジトリの lockfile で入れた依存で、画面の表示を確かめる。
 
@@ -38,7 +40,8 @@
 | AC2 | ビルドした CLI を、最初のファイルにコードブロックが無いディレクトリで起動し、ツリーからコードブロック入りの Markdown を選ぶと、`/api/content` が 200 を返し、コードブロックが `pre.shiki` として描かれる。この選択がプロセスで最初のハイライトになる | browser |
 | AC3 | `src/server/index.test.ts` のテストが、ファイルモードとディレクトリモードのそれぞれで `startServer` の後に `new Response("ok").bytes()` が `ok` を返すことと、ファイルモードでコードブロック入りの Markdown の `GET /` が 200 で `class="shiki` を含むことを確かめる。`overrideGlobalObjects: false` を消すと 3 件とも落ちる | 自動テスト（変異） |
 | AC4 | `pnpm build && pnpm test:smoke` が、lockfile なしでインストールした `shiki` 4.6.0 以上で、ファイルモードの `GET /` とディレクトリモードの `GET /view?path=b.md`（最初のファイル `a.md` にはコードブロックが無い）の両方に成功する。修正を戻したビルドでは、両方が `returned 500` で失敗し、サーバーのログに Shiki の `wasm-inlined.mjs` から呼ばれた `_Response.bytes` の TypeError が出る | コマンド出力 |
-| AC5 | `.github/workflows/smoke.yml` が `pull_request`（main）と `schedule` で `pnpm test:smoke` を走らせ、この PR で Node 22 / 24 の両方が成功する | コマンド出力（`gh pr checks`）・ワークフローの定義 |
+| AC5 | `.github/workflows/smoke.yml` が `pull_request`（main）と `schedule` で `pnpm test:smoke` を走らせ、この PR で Node 22.3.0 / 22 / 24 のすべてが成功する | コマンド出力（`gh pr checks`）・ワークフローの定義 |
+| AC6 | `engines.node` と README の Requirements が `>=22.3.0`。`pnpm test:smoke` が Node 22.3.0 で成功し、Node 22.2.0 では両モードが `bytes is not a function` の 500 で失敗する | コマンド出力 |
 
 定期実行が失敗したとき、GitHub はワークフローの cron を最後に変更したユーザーに通知する。この PR をマージするリポジトリの所有者がそれにあたる。
 
@@ -60,7 +63,8 @@ UI は変えない。観測は agent-browser の既定（1280x633）で行う。
 
 - 範囲外
   - Shiki の WASM を起動時に先読みする変更、依存のバージョンを固定する変更、Renovate の設定
-  - Node 22.0〜22.2 では Node 本体に `Response.prototype.bytes()` が無く、修正後も同じ 500 になる（実測）。変更の前から起きる破れで、`engines` の下限を変える判断になるので #159 に起票した
   - 定期実行は、公開リポジトリで 60 日間活動が無いと GitHub が止める
 - マージ後の確認: `schedule` と `workflow_dispatch` はデフォルトブランチでしか走らないので、マージ後に `workflow_dispatch` を 1 回走らせて成功を確かめる
-- ユーザーの答え: 「ワークツリーで対応して」「issue-ship 基準にして」。スモークテストの CI を足すことは、直前の提案への返答として依頼された
+- ユーザーの答え
+  - 「ワークツリーで対応して」「issue-ship 基準にして」。スモークテストの CI を足すことは、直前の提案への返答として依頼された
+  - Node 22.0〜22.2 の扱い: 「この PR で engines を上げる」。`engines.node` と README を `>=22.3.0` にし、#159 もこの PR で閉じる
