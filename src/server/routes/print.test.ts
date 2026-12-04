@@ -34,9 +34,9 @@ beforeAll(async () => {
   for (let i = 0; i < PDF_MAX_FILES; i++) {
     const name = `${String(i).padStart(3, "0")}.md`;
     write(`exact/${name}`, `# Exact ${i}`, limitDir);
-    write(`over/${name}`, `# Over ${i}`, limitDir);
   }
-  write("over/extra.md", "# Extra", limitDir);
+  // exact/ holds the limit; this one file takes the browsed directory past it.
+  write("extra.md", "# Extra", limitDir);
   writeFileSync(join(outsideDir, "outside.md"), "# Outside");
   symlinkSync(join(outsideDir, "outside.md"), join(testDir, "escape.md"));
   await initMarkdown();
@@ -94,6 +94,18 @@ describe("GET /__peek/print?file=", () => {
     expect(html).not.toContain("<script");
     expect(html).not.toContain("<header");
     expect(html).not.toContain("<aside");
+  });
+
+  it("keeps content CSS from closing its style element", async () => {
+    const res = await createPrintRoutes(
+      testDir,
+      { contentCss: "a{}</style><script>window.injected=1</script>" },
+      createFileTreeCache(testDir),
+    ).request("/__peek/print?file=README.md");
+    const html = await res.text();
+
+    expect(html).toContain("a{}<\\/style><script>window.injected=1");
+    expect(html).not.toContain("</style><script>");
   });
 
   it("renders a Markdown file that the tree leaves out", async () => {
@@ -164,20 +176,15 @@ describe("GET /__peek/print?dir=", () => {
     expect(html).not.toContain("Outside");
   });
 
-  it("counts every file under the browsed directory toward the limit", async () => {
-    // exact/ and over/ are each within reach of the limit; together they pass it.
-    const res = await createLimitApp().request("/__peek/print?dir=");
-    expect(res.status).toBe(422);
-  });
-
   it(`renders exactly ${PDF_MAX_FILES} files`, async () => {
     const res = await createLimitApp().request("/__peek/print?dir=exact");
     expect(res.status).toBe(200);
     expect(articles(await res.text())).toHaveLength(PDF_MAX_FILES);
   });
 
-  it(`refuses more than ${PDF_MAX_FILES} files`, async () => {
-    const res = await createLimitApp().request("/__peek/print?dir=over");
+  it(`refuses more than ${PDF_MAX_FILES} files, counting those of subdirectories`, async () => {
+    // No single directory passes the limit: exact/ holds it, extra.md is one more.
+    const res = await createLimitApp().request("/__peek/print?dir=");
     expect(res.status).toBe(422);
     expect(await res.text()).toBe(
       `Too many Markdown files: ${PDF_MAX_FILES + 1} (limit ${PDF_MAX_FILES})`,
