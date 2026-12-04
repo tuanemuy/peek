@@ -1,3 +1,5 @@
+import type { PrintRequest } from "../../core/pdf.js";
+
 /** The parts of a newly opened window that printing it uses. */
 export type PrintableWindow = {
   readonly document: { readonly contentType: string; title: string };
@@ -40,4 +42,23 @@ export function printInNewWindow(
     { once: true },
   );
   return true;
+}
+
+export const POPUP_BLOCKED_MESSAGE =
+  "Pop-ups are blocked. Allow pop-ups for this site to save as PDF.";
+
+/**
+ * Prints `request` in a new tab of `win`, telling the user to allow pop-ups
+ * when the browser blocks the tab.
+ */
+export function savePdf(
+  { url, title }: PrintRequest,
+  win: {
+    readonly open: (url: string, target: string) => PrintableWindow | null;
+    readonly alert: (message: string) => void;
+  },
+): void {
+  if (!printInNewWindow(url, title, (u) => win.open(u, "_blank"))) {
+    win.alert(POPUP_BLOCKED_MESSAGE);
+  }
 }

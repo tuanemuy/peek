@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import { type ComponentChildren, Fragment } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ContentType } from "../../core/content-type.js";
 import {
@@ -68,12 +68,52 @@ function MenuItem({
   );
 }
 
-type PdfMenuProps = {
+type PdfMenuSource = {
   readonly currentPath: SlashPath;
   readonly currentName: string;
   readonly contentType: ContentType;
   /** Directories that can be saved as one PDF, outermost first. */
   readonly directories: readonly DirectoryPdfEntry[];
+};
+
+export type PdfMenuItem = {
+  readonly kind: "file" | "directory";
+  readonly key: string;
+  readonly label: string;
+  readonly description: string;
+  readonly disabled: boolean;
+  readonly request: PrintRequest;
+};
+
+/** The menu's items: the shown file, then each directory. */
+export function pdfMenuItems({
+  currentPath,
+  currentName,
+  contentType,
+  directories,
+}: PdfMenuSource): readonly PdfMenuItem[] {
+  return [
+    {
+      kind: "file",
+      key: `file:${currentPath}`,
+      label: currentName,
+      description: "This file",
+      disabled: false,
+      request: filePrintRequest(currentPath, contentType),
+    },
+    ...directories.map(
+      (directory): PdfMenuItem => ({
+        kind: "directory",
+        key: `dir:${directory.path ?? ""}`,
+        label: directory.name,
+        ...directoryItemState(directory.markdownFileCount),
+        request: directoryPrintRequest(directory),
+      }),
+    ),
+  ];
+}
+
+type PdfMenuProps = PdfMenuSource & {
   readonly onPrint: (request: PrintRequest) => void;
 };
 
@@ -81,13 +121,7 @@ type PdfMenuProps = {
  * Header button whose menu saves the shown file, or the Markdown files under
  * one of its directories, as a PDF.
  */
-export function PdfMenu({
-  currentPath,
-  currentName,
-  contentType,
-  directories,
-  onPrint,
-}: PdfMenuProps) {
+export function PdfMenu({ onPrint, ...source }: PdfMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -106,8 +140,15 @@ export function PdfMenu({
     const onPointerDown = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
+    // A press inside an iframe (an HTML preview) never reaches this document;
+    // it takes the focus out of the window instead.
+    const onWindowBlur = () => setOpen(false);
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("blur", onWindowBlur);
+    };
   }, [open]);
 
   const close = () => {
@@ -149,7 +190,7 @@ export function PdfMenu({
         aria-label="Save as PDF"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls="pdf-menu"
+        aria-controls={open ? "pdf-menu" : undefined}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -177,28 +218,24 @@ export function PdfMenu({
           >
             Save as PDF
           </p>
-          <MenuItem
-            icon={<FileIcon class="shrink-0 size-4" />}
-            label={currentName}
-            description="This file"
-            onSelect={() => select(filePrintRequest(currentPath, contentType))}
-          />
-          <hr class="my-1 border-border" />
-          {directories.map((directory) => {
-            const { description, disabled } = directoryItemState(
-              directory.markdownFileCount,
-            );
-            return (
+          {pdfMenuItems(source).map((item) => (
+            <Fragment key={item.key}>
               <MenuItem
-                key={directory.path ?? ""}
-                icon={<FolderIcon class="shrink-0 size-4" />}
-                label={directory.name}
-                description={description}
-                disabled={disabled}
-                onSelect={() => select(directoryPrintRequest(directory))}
+                icon={
+                  item.kind === "file" ? (
+                    <FileIcon class="shrink-0 size-4" />
+                  ) : (
+                    <FolderIcon class="shrink-0 size-4" />
+                  )
+                }
+                label={item.label}
+                description={item.description}
+                disabled={item.disabled}
+                onSelect={() => select(item.request)}
               />
-            );
-          })}
+              {item.kind === "file" && <hr class="my-1 border-border" />}
+            </Fragment>
+          ))}
         </div>
       )}
     </div>

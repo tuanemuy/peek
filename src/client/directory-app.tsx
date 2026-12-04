@@ -6,7 +6,7 @@ import { Sidebar } from "../components/navigation/sidebar.js";
 import type { ContentType } from "../core/content-type.js";
 import { getContentType } from "../core/content-type.js";
 import { type FileTreeNode, filterFileTree } from "../core/file-tree.js";
-import { directoryPdfEntries, type PrintRequest } from "../core/pdf.js";
+import { directoryPdfEntries } from "../core/pdf.js";
 import type { SlashPath } from "../core/slash-path.js";
 import { encodeUrlPath } from "../core/url.js";
 import { useFileTreeState } from "./hooks/use-file-tree-state.js";
@@ -15,15 +15,7 @@ import { useSearchShortcut } from "./hooks/use-search-shortcut.js";
 import { useSidebar } from "./hooks/use-sidebar.js";
 import { useSseUpdates } from "./hooks/use-sse-updates.js";
 import { getFileNameFromPath } from "./lib/path-utils.js";
-import { printInNewWindow } from "./lib/print-window.js";
-
-function savePdf({ url, title }: PrintRequest): void {
-  if (!printInNewWindow(url, title, (u) => window.open(u, "_blank"))) {
-    window.alert(
-      "Pop-ups are blocked. Allow pop-ups for this site to save as PDF.",
-    );
-  }
-}
+import { savePdf } from "./lib/print-window.js";
 
 type DirectoryAppProps = {
   readonly projectId: string;
@@ -122,7 +114,7 @@ export function DirectoryApp({
             currentName={fileTitle}
             contentType={contentType}
             directories={pdfDirectories}
-            onPrint={savePdf}
+            onPrint={(request) => savePdf(request, window)}
           />
         }
       />

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { type PrintableWindow, printInNewWindow } from "./print-window.js";
+import {
+  POPUP_BLOCKED_MESSAGE,
+  type PrintableWindow,
+  printInNewWindow,
+  savePdf,
+} from "./print-window.js";
 
 type Listener = () => void;
 
@@ -56,5 +61,27 @@ describe("printInNewWindow", () => {
 
   it("reports a blocked window", () => {
     expect(printInNewWindow("/x", "x", () => null)).toBe(false);
+  });
+});
+
+describe("savePdf", () => {
+  it("opens the request's URL in a new tab and prints it under its title", () => {
+    const { win, fire } = fakeWindow("text/html");
+    const host = { open: vi.fn(() => win), alert: vi.fn() };
+
+    savePdf({ url: "/__peek/print?file=a.md", title: "a" }, host);
+    fire("load");
+
+    expect(host.open).toHaveBeenCalledWith("/__peek/print?file=a.md", "_blank");
+    expect(win.document.title).toBe("a");
+    expect(host.alert).not.toHaveBeenCalled();
+  });
+
+  it("asks to allow pop-ups when the tab is blocked", () => {
+    const host = { open: vi.fn(() => null), alert: vi.fn() };
+
+    savePdf({ url: "/x", title: "x" }, host);
+
+    expect(host.alert).toHaveBeenCalledWith(POPUP_BLOCKED_MESSAGE);
   });
 });
