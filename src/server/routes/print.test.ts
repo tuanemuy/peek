@@ -197,26 +197,24 @@ describe("GET /__peek/print?dir=", () => {
     expect(await res.text()).toBe("No Markdown files in this directory");
   });
 
-  it.each([
-    "missing",
-    "ignored",
-    "../x",
-    "README.md",
-  ])("returns 404 for %j, which the tree does not have", async (dir) => {
-    const res = await createApp().request(
-      `/__peek/print?dir=${encodeURIComponent(dir)}`,
-    );
-    expect(res.status).toBe(404);
-    expect(await res.text()).toBe("Directory not found");
-  });
+  it.each(["missing", "ignored", "../x", "README.md"])(
+    "returns 404 for %j, which the tree does not have",
+    async (dir) => {
+      const res = await createApp().request(
+        `/__peek/print?dir=${encodeURIComponent(dir)}`,
+      );
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe("Directory not found");
+    },
+  );
 });
 
 describe("GET /__peek/print parameters", () => {
-  it.each([
-    "/__peek/print",
-    "/__peek/print?file=README.md&dir=docs",
-  ])("refuses %s", async (url) => {
-    const res = await createApp().request(url);
-    expect(res.status).toBe(400);
-  });
+  it.each(["/__peek/print", "/__peek/print?file=README.md&dir=docs"])(
+    "refuses %s",
+    async (url) => {
+      const res = await createApp().request(url);
+      expect(res.status).toBe(400);
+    },
+  );
 });
