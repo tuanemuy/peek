@@ -1,3 +1,16 @@
+# [1.12.0](https://github.com/tuanemuy/peek/compare/v1.11.0...v1.12.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* address diff review — test the limit and ignore paths, share page styles ([5e42953](https://github.com/tuanemuy/peek/commit/5e4295355a5cd06460259b467020a4f65c2848e0)), closes [#152](https://github.com/tuanemuy/peek/issues/152)
+* close the PDF menu on presses inside an HTML preview; test its items ([7656dd6](https://github.com/tuanemuy/peek/commit/7656dd6e3be6b4b80a0d22c124d3b6f2fc919769)), closes [#152](https://github.com/tuanemuy/peek/issues/152)
+
+
+### Features
+
+* save the shown file or a directory's Markdown files as PDF ([0ef722c](https://github.com/tuanemuy/peek/commit/0ef722c2c41b60d8dfb020258ac5efbb1da59e1d)), closes [#152](https://github.com/tuanemuy/peek/issues/152)
+
 # [1.11.0](https://github.com/tuanemuy/peek/compare/v1.10.0...v1.11.0) (2026-11-17)
 
 
