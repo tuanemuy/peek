@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { encodeUrlPath, rawFileUrl, resolveMarkdownImageSrc } from "./url.js";
+import {
+  encodeUrlPath,
+  printDirectoryUrl,
+  printFileUrl,
+  rawFileUrl,
+  resolveMarkdownImageSrc,
+} from "./url.js";
 
 describe("encodeUrlPath", () => {
   it("encodes each segment and keeps the separators", () => {
@@ -96,5 +102,23 @@ describe("resolveMarkdownImageSrc", () => {
     "",
   ])("leaves %j unchanged", (src) => {
     expect(resolveMarkdownImageSrc(src, "docs/page.md")).toBe(src);
+  });
+});
+
+describe("printFileUrl", () => {
+  it("passes the path as an encoded file parameter", () => {
+    expect(printFileUrl("my docs/a&b.md")).toBe(
+      "/__peek/print?file=my%20docs%2Fa%26b.md",
+    );
+  });
+});
+
+describe("printDirectoryUrl", () => {
+  it("passes the path as an encoded dir parameter", () => {
+    expect(printDirectoryUrl("my docs")).toBe("/__peek/print?dir=my%20docs");
+  });
+
+  it("passes an empty dir parameter for the base directory", () => {
+    expect(printDirectoryUrl(null)).toBe("/__peek/print?dir=");
   });
 });

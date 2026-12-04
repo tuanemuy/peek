@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from "preact/hooks";
 import { ContentView } from "../components/content-view.js";
 import { PageHeader } from "../components/layout/page-header.js";
+import { PdfMenu } from "../components/layout/pdf-menu.js";
 import { Sidebar } from "../components/navigation/sidebar.js";
 import type { ContentType } from "../core/content-type.js";
 import { getContentType } from "../core/content-type.js";
 import { type FileTreeNode, filterFileTree } from "../core/file-tree.js";
+import { directoryPdfEntries } from "../core/pdf.js";
 import type { SlashPath } from "../core/slash-path.js";
 import { encodeUrlPath } from "../core/url.js";
 import { useFileTreeState } from "./hooks/use-file-tree-state.js";
@@ -13,6 +15,7 @@ import { useSearchShortcut } from "./hooks/use-search-shortcut.js";
 import { useSidebar } from "./hooks/use-sidebar.js";
 import { useSseUpdates } from "./hooks/use-sse-updates.js";
 import { getFileNameFromPath } from "./lib/path-utils.js";
+import { savePdf } from "./lib/print-window.js";
 
 type DirectoryAppProps = {
   readonly projectId: string;
@@ -78,6 +81,12 @@ export function DirectoryApp({
     onTreeUpdate: setTree,
   });
 
+  // From the whole tree: a search filters only what the sidebar shows.
+  const pdfDirectories = useMemo(
+    () => directoryPdfEntries(tree, currentPath, dirTitle),
+    [tree, currentPath, dirTitle],
+  );
+
   const fileTitle = getFileNameFromPath(currentPath);
   return (
     <>
@@ -99,6 +108,15 @@ export function DirectoryApp({
         showSidebarToggle
         onToggleSidebar={sidebar.toggle}
         externalLinkHref={`/${encodeUrlPath(currentPath)}`}
+        actions={
+          <PdfMenu
+            currentPath={currentPath}
+            currentName={fileTitle}
+            contentType={contentType}
+            directories={pdfDirectories}
+            onPrint={(request) => savePdf(request, window)}
+          />
+        }
       />
 
       <ContentView

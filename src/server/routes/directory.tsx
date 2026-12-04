@@ -4,6 +4,7 @@ import { basename } from "node:path";
 import { Hono } from "hono";
 import { ContentView } from "../../components/content-view.js";
 import { PageHeader } from "../../components/layout/page-header.js";
+import { PdfMenu } from "../../components/layout/pdf-menu.js";
 import { Sidebar } from "../../components/navigation/sidebar.js";
 import type { ContentType } from "../../core/content-type.js";
 import { getContentType } from "../../core/content-type.js";
@@ -13,22 +14,27 @@ import {
   isDirectoryOpen,
 } from "../../core/file-tree-open-state.js";
 import { isRelativePathWithinBase, toSlashPath } from "../../core/path.js";
+import { directoryPdfEntries } from "../../core/pdf.js";
 import type { SlashPath } from "../../core/slash-path.js";
 import { encodeUrlPath, rawFileUrl } from "../../core/url.js";
 import type { FileTreeCache } from "../../lib/file-tree-cache.js";
 import { logger } from "../../lib/logger.js";
-import { renderMarkdown } from "../../lib/markdown.js";
 import { isNotFoundError } from "../../lib/node-error.js";
 import { createProjectId } from "../../lib/project-id.js";
-import { readTextFile } from "../../lib/read-text-file.js";
 import { realPathWithinBase } from "../../lib/real-path.js";
 import type { ResolvedStyles } from "../../lib/styles.js";
 import { Document, renderDocument } from "../renderer/document.js";
 import { renderHtmlDocument } from "../renderer/html-document.js";
+import { renderMarkdownAt } from "./markdown-file.js";
 import {
   type ErrorResponse,
   realPathErrorResponse,
 } from "./real-path-error.js";
+
+/** Name the UI shows for the browsed directory. */
+export function directoryTitle(dirPath: string): string {
+  return basename(dirPath) || dirPath;
+}
 
 function findFirstFile(
   nodes: readonly FileTreeNode[],
@@ -89,6 +95,15 @@ function renderDirectoryView(params: {
         breadcrumbs={[{ label: dirTitle, href: "/" }, { label: fileTitle }]}
         showSidebarToggle
         externalLinkHref={`/${encodeUrlPath(currentPath)}`}
+        actions={
+          <PdfMenu
+            currentPath={currentPath}
+            currentName={fileTitle}
+            contentType={contentType}
+            directories={directoryPdfEntries(tree, currentPath, dirTitle)}
+            onPrint={() => {}}
+          />
+        }
       />
       <ContentView
         contentType={contentType}
@@ -124,15 +139,7 @@ async function renderFileContent(
     return { ok: true, html: "" };
   }
 
-  const result = await readTextFile(realPath.value);
-  if (!result.ok) {
-    if (result.error.type === "file-not-found") {
-      return { ok: false, status: 404, message: "File not found" };
-    }
-    logger.error("Failed to read file:", result.error);
-    return { ok: false, status: 500, message: "Internal server error" };
-  }
-  return { ok: true, html: await renderMarkdown(result.value, relativePath) };
+  return renderMarkdownAt(realPath.value, relativePath);
 }
 
 export function createDirectoryRoutes(
@@ -169,7 +176,7 @@ export function createDirectoryRoutes(
       return c.text(rendered.message, rendered.status);
     }
 
-    const dirTitle = basename(dirPath) || dirPath;
+    const dirTitle = directoryTitle(dirPath);
     return c.html(
       renderDirectoryView({
         projectId,
@@ -219,7 +226,7 @@ export function createDirectoryRoutes(
       return c.text("Internal server error", 500);
     }
 
-    const dirTitle = basename(dirPath) || dirPath;
+    const dirTitle = directoryTitle(dirPath);
     return c.html(
       renderDirectoryView({
         projectId,

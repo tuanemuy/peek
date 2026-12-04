@@ -100,6 +100,29 @@ describe("directory routes", () => {
   });
 });
 
+describe("directory routes - PDF menu", () => {
+  it("GET /view puts a closed Save as PDF menu button in the header", async () => {
+    const app = await createTestApp();
+    const html = await (await app.request("/view?path=docs/guide.md")).text();
+    const header = html.slice(
+      html.indexOf('<header id="header-bar"'),
+      html.indexOf("</header>", html.indexOf('<header id="header-bar"')),
+    );
+
+    expect(header).toContain('aria-label="Save as PDF"');
+    expect(header).toContain('aria-haspopup="menu"');
+    expect(header).toContain('aria-expanded="false"');
+    expect(header).not.toContain('role="menu"');
+  });
+
+  it("GET /docs/guide.md, the standalone view, has no PDF menu", async () => {
+    const app = await createTestApp();
+    const html = await (await app.request("/docs/guide.md")).text();
+    // The client bundle holds the text, so look for the rendered button.
+    expect(html).not.toContain('aria-label="Save as PDF"');
+  });
+});
+
 describe("directory routes - catch-all path", () => {
   it("GET /README.md returns rendered file preview", async () => {
     const app = await createTestApp();

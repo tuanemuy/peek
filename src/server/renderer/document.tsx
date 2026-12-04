@@ -4,7 +4,7 @@ import type { InitialState } from "../../core/initial-state.js";
 import type { ResolvedStyles } from "../../lib/styles.js";
 import { clientBundle } from "./client-bundle.js";
 import { faviconBase64 } from "./favicon.js";
-import globalCss from "./global.css?inline";
+import { PageStyles } from "./page-styles.js";
 
 const themeInitScript = `(function(){var t=localStorage.getItem("theme");if(t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")})()`;
 
@@ -34,12 +34,7 @@ export function Document({
           <link rel="icon" href="/favicon.ico" type="image/x-icon" />
         )}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <style dangerouslySetInnerHTML={{ __html: globalCss }} />
-        <style
-          dangerouslySetInnerHTML={{
-            __html: styles.contentCss.replaceAll("</style", "<\\/style"),
-          }}
-        />
+        <PageStyles styles={styles} />
       </head>
       <body class="bg-background text-foreground min-h-screen">
         <div id="app" class="flex flex-col min-h-dvh">

@@ -283,6 +283,30 @@ describe("startServer / relative assets", () => {
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("Raw Note");
   });
+
+  it("serves the print page ahead of the catch-all route in directory mode", async () => {
+    const port = await startWithStyles({
+      mode: "directory",
+      targetPath: testDir,
+    });
+
+    const res = await fetch(`http://localhost:${port}/__peek/print?dir=raw`);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("<title>raw</title>");
+    expect(html).toContain("Raw Note");
+  });
+
+  it("has no print page in file mode", async () => {
+    const port = await startWithStyles({
+      mode: "file",
+      contentType: "markdown",
+      targetPath: join(testDir, "readme.md"),
+    });
+
+    const res = await fetch(`http://localhost:${port}/__peek/print?dir=`);
+    expect(res.status).toBe(404);
+  });
 });
 
 /**

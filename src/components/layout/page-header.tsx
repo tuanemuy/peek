@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { SidebarCloseIcon, SidebarOpenIcon } from "../icons/index.js";
 import { Breadcrumb, type BreadcrumbItem } from "./breadcrumb.js";
 import { ExternalLink } from "./external-link.js";
@@ -11,6 +12,8 @@ type PageHeaderProps = {
   readonly showSidebarToggle?: boolean;
   readonly onToggleSidebar?: () => void;
   readonly externalLinkHref?: string;
+  /** Buttons shown before the theme toggle. */
+  readonly actions?: ComponentChildren;
 };
 
 export function PageHeader({
@@ -19,6 +22,7 @@ export function PageHeader({
   showSidebarToggle,
   onToggleSidebar,
   externalLinkHref,
+  actions,
 }: PageHeaderProps) {
   return (
     <header
@@ -47,6 +51,7 @@ export function PageHeader({
         </div>
 
         <div class="flex items-center gap-1">
+          {actions}
           <ThemeToggle />
           {externalLinkHref !== undefined && (
             <ExternalLink href={externalLinkHref} />
