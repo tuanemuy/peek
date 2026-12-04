@@ -17,15 +17,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 22.3.0 is the lower bound of `engines.node` in package.json.
+        # Keep the lowest entry at the lower bound of `engines.node` in package.json.
         node-version: [22.3.0, 22, 24, 26]
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # The build tools need a newer Node than the published package does, so
-      # build on 26 and switch to the matrix version only for the smoke test.
+      # The build tools need a newer Node than the published package supports,
+      # so build on a recent one and switch to the matrix version for the smoke test.
       - name: Setup Node.js for the build
         uses: actions/setup-node@v7
         with:
