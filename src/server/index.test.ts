@@ -215,14 +215,16 @@ describe("startServer / relative assets", () => {
   // Shiki loads its WASM engine on the first highlighted block, after the
   // server is listening. Its loader calls `Response.prototype.bytes()`, which
   // @hono/node-server's lightweight global `Response` does not implement.
-  it.each([
+  const modes = [
     {
       mode: "file",
       contentType: "markdown",
       targetPath: join(testDir, "code.md"),
     },
     { mode: "directory", targetPath: testDir },
-  ] as const)("keeps Response.prototype.bytes() working in $mode mode", async (config) => {
+  ] as const;
+
+  it.each(modes)("Response.bytes() works in $mode mode", async (config) => {
     await startWithStyles(config);
 
     const bytes = await new Response("ok").bytes();
