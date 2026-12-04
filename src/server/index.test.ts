@@ -33,29 +33,6 @@ function getFreePort(): Promise<number> {
   });
 }
 
-type MarkdownServerConfig =
-  | { readonly mode: "directory"; readonly targetPath: string }
-  | {
-      readonly mode: "file";
-      readonly contentType: "markdown";
-      readonly targetPath: string;
-    };
-
-async function startMarkdownServer(
-  config: MarkdownServerConfig,
-): Promise<{ readonly server: ServerInstance; readonly port: number }> {
-  const styles = await resolveStyles();
-  if (!styles.ok) throw new Error("Failed to resolve styles");
-  const port = await getFreePort();
-  const server = await startServer({
-    ...config,
-    port,
-    hostname: "localhost",
-    styles: styles.value,
-  });
-  return { server, port };
-}
-
 const baseConfig = {
   targetPath: htmlFile,
   mode: "file" as const,
@@ -202,7 +179,7 @@ describe("startServer / shutdown lifecycle", () => {
   });
 });
 
-describe("startServer / Shiki highlighting", () => {
+describe("startServer / pages", () => {
   let server: ServerInstance | undefined;
 
   beforeAll(async () => {
@@ -215,161 +192,157 @@ describe("startServer / Shiki highlighting", () => {
   });
 
   async function startWithStyles(
-    config: MarkdownServerConfig,
+    config:
+      | { readonly mode: "directory"; readonly targetPath: string }
+      | {
+          readonly mode: "file";
+          readonly contentType: "markdown";
+          readonly targetPath: string;
+        },
   ): Promise<number> {
-    const started = await startMarkdownServer(config);
-    server = started.server;
-    return started.port;
-  }
-
-  // Shiki loads its WASM engine on the first highlighted block, after the
-  // server is listening, and its loader calls `Response.prototype.bytes()`.
-  // @hono/node-server's lightweight global `Response` inherits that method
-  // from Node's `Response` but cannot run it.
-  const modes = [
-    {
-      mode: "file",
-      contentType: "markdown",
-      targetPath: join(testDir, "code.md"),
-    },
-    { mode: "directory", targetPath: testDir },
-  ] as const;
-
-  it.each(modes)("Response.bytes() works in $mode mode", async (config) => {
-    await startWithStyles(config);
-
-    const bytes = await new Response("ok").bytes();
-    expect(new TextDecoder().decode(bytes)).toBe("ok");
-  });
-
-  it("highlights code blocks rendered after the server starts", async () => {
-    const port = await startWithStyles({
-      mode: "file",
-      contentType: "markdown",
-      targetPath: join(testDir, "code.md"),
-    });
-
-    const page = await fetch(`http://localhost:${port}/`);
-    expect(page.status).toBe(200);
-    expect(await page.text()).toContain('class="shiki');
-  });
-});
-
-describe("startServer / relative assets", () => {
-  let server: ServerInstance | undefined;
-
-  beforeAll(async () => {
-    await initMarkdown();
-  });
-
-  afterEach(async () => {
-    await server?.shutdown().catch(() => {});
-    server = undefined;
-  });
-
-  async function startWithStyles(
-    config: MarkdownServerConfig,
-  ): Promise<number> {
-    const started = await startMarkdownServer(config);
-    server = started.server;
-    return started.port;
-  }
-
-  it("serves assets next to the file in HTML file mode", async () => {
-    const port = await getFreePort();
-    server = await startServer({ ...baseConfig, port });
-
-    const res = await fetch(`http://localhost:${port}/__peek/raw/img.png`);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("image/png");
-  });
-
-  it("serves assets next to the file in Markdown file mode", async () => {
-    const port = await startWithStyles({
-      mode: "file",
-      contentType: "markdown",
-      targetPath: join(testDir, "readme.md"),
-    });
-
-    const page = await fetch(`http://localhost:${port}/`);
-    expect(await page.text()).toContain('src="/__peek/raw/img.png"');
-    const res = await fetch(`http://localhost:${port}/__peek/raw/img.png`);
-    expect(res.status).toBe(200);
-  });
-
-  it("serves assets ahead of the catch-all route in directory mode", async () => {
-    const port = await startWithStyles({
-      mode: "directory",
-      targetPath: testDir,
-    });
-
-    const res = await fetch(`http://localhost:${port}/__peek/raw/img.png`);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("image/png");
-  });
-
-  it("serves a symlinked HTML file and its assets from the real location", async () => {
+    const styles = await resolveStyles();
+    if (!styles.ok) throw new Error("Failed to resolve styles");
     const port = await getFreePort();
     server = await startServer({
-      ...baseConfig,
-      targetPath: join(testDir, "links", "link.html"),
+      ...config,
       port,
+      hostname: "localhost",
+      styles: styles.value,
+    });
+    return port;
+  }
+
+  describe("Shiki highlighting", () => {
+    // Shiki loads its WASM engine on the first highlighted block, after the
+    // server is listening, and its loader calls `Response.prototype.bytes()`.
+    // @hono/node-server's lightweight global `Response` inherits that method
+    // from Node's `Response` but cannot run it.
+    const modes = [
+      {
+        mode: "file",
+        contentType: "markdown",
+        targetPath: join(testDir, "code.md"),
+      },
+      { mode: "directory", targetPath: testDir },
+    ] as const;
+
+    it.each(modes)("Response.bytes() works in $mode mode", async (config) => {
+      await startWithStyles(config);
+
+      const bytes = await new Response("ok").bytes();
+      expect(new TextDecoder().decode(bytes)).toBe("ok");
     });
 
-    const page = await fetch(`http://localhost:${port}/`);
-    expect(await page.text()).toContain('src="/__peek/raw/page.html"');
-    const html = await fetch(`http://localhost:${port}/__peek/raw/page.html`);
-    expect(html.status).toBe(200);
-    const pic = await fetch(`http://localhost:${port}/__peek/raw/pic.png`);
-    expect(pic.status).toBe(200);
+    it("highlights code blocks rendered after the server starts", async () => {
+      const port = await startWithStyles({
+        mode: "file",
+        contentType: "markdown",
+        targetPath: join(testDir, "code.md"),
+      });
+
+      const page = await fetch(`http://localhost:${port}/`);
+      expect(page.status).toBe(200);
+      expect(await page.text()).toContain('class="shiki');
+    });
   });
 
-  it("serves the images of a symlinked Markdown file from the real location", async () => {
-    const port = await startWithStyles({
-      mode: "file",
-      contentType: "markdown",
-      targetPath: join(testDir, "links", "link.md"),
+  describe("relative assets", () => {
+    it("serves assets next to the file in HTML file mode", async () => {
+      const port = await getFreePort();
+      server = await startServer({ ...baseConfig, port });
+
+      const res = await fetch(`http://localhost:${port}/__peek/raw/img.png`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toBe("image/png");
     });
 
-    const page = await fetch(`http://localhost:${port}/`);
-    expect(await page.text()).toContain('src="/__peek/raw/pic.png"');
-    const pic = await fetch(`http://localhost:${port}/__peek/raw/pic.png`);
-    expect(pic.status).toBe(200);
-  });
+    it("serves assets next to the file in Markdown file mode", async () => {
+      const port = await startWithStyles({
+        mode: "file",
+        contentType: "markdown",
+        targetPath: join(testDir, "readme.md"),
+      });
 
-  it("opens /raw/<file> as a page in directory mode", async () => {
-    const port = await startWithStyles({
-      mode: "directory",
-      targetPath: testDir,
+      const page = await fetch(`http://localhost:${port}/`);
+      expect(await page.text()).toContain('src="/__peek/raw/img.png"');
+      const res = await fetch(`http://localhost:${port}/__peek/raw/img.png`);
+      expect(res.status).toBe(200);
     });
 
-    const res = await fetch(`http://localhost:${port}/raw/note.md`);
-    expect(res.status).toBe(200);
-    expect(await res.text()).toContain("Raw Note");
-  });
+    it("serves assets ahead of the catch-all route in directory mode", async () => {
+      const port = await startWithStyles({
+        mode: "directory",
+        targetPath: testDir,
+      });
 
-  it("serves the print page ahead of the catch-all route in directory mode", async () => {
-    const port = await startWithStyles({
-      mode: "directory",
-      targetPath: testDir,
+      const res = await fetch(`http://localhost:${port}/__peek/raw/img.png`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Content-Type")).toBe("image/png");
     });
 
-    const res = await fetch(`http://localhost:${port}/__peek/print?dir=raw`);
-    expect(res.status).toBe(200);
-    const html = await res.text();
-    expect(html).toContain("<title>raw</title>");
-    expect(html).toContain("Raw Note");
-  });
+    it("serves a symlinked HTML file and its assets from the real location", async () => {
+      const port = await getFreePort();
+      server = await startServer({
+        ...baseConfig,
+        targetPath: join(testDir, "links", "link.html"),
+        port,
+      });
 
-  it("has no print page in file mode", async () => {
-    const port = await startWithStyles({
-      mode: "file",
-      contentType: "markdown",
-      targetPath: join(testDir, "readme.md"),
+      const page = await fetch(`http://localhost:${port}/`);
+      expect(await page.text()).toContain('src="/__peek/raw/page.html"');
+      const html = await fetch(`http://localhost:${port}/__peek/raw/page.html`);
+      expect(html.status).toBe(200);
+      const pic = await fetch(`http://localhost:${port}/__peek/raw/pic.png`);
+      expect(pic.status).toBe(200);
     });
 
-    const res = await fetch(`http://localhost:${port}/__peek/print?dir=`);
-    expect(res.status).toBe(404);
+    it("serves the images of a symlinked Markdown file from the real location", async () => {
+      const port = await startWithStyles({
+        mode: "file",
+        contentType: "markdown",
+        targetPath: join(testDir, "links", "link.md"),
+      });
+
+      const page = await fetch(`http://localhost:${port}/`);
+      expect(await page.text()).toContain('src="/__peek/raw/pic.png"');
+      const pic = await fetch(`http://localhost:${port}/__peek/raw/pic.png`);
+      expect(pic.status).toBe(200);
+    });
+
+    it("opens /raw/<file> as a page in directory mode", async () => {
+      const port = await startWithStyles({
+        mode: "directory",
+        targetPath: testDir,
+      });
+
+      const res = await fetch(`http://localhost:${port}/raw/note.md`);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toContain("Raw Note");
+    });
+
+    it("serves the print page ahead of the catch-all route in directory mode", async () => {
+      const port = await startWithStyles({
+        mode: "directory",
+        targetPath: testDir,
+      });
+
+      const res = await fetch(`http://localhost:${port}/__peek/print?dir=raw`);
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      expect(html).toContain("<title>raw</title>");
+      expect(html).toContain("Raw Note");
+    });
+
+    it("has no print page in file mode", async () => {
+      const port = await startWithStyles({
+        mode: "file",
+        contentType: "markdown",
+        targetPath: join(testDir, "readme.md"),
+      });
+
+      const res = await fetch(`http://localhost:${port}/__peek/print?dir=`);
+      expect(res.status).toBe(404);
+    });
   });
 });
 
