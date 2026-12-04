@@ -47,6 +47,7 @@ beforeAll(() => {
   writeFileSync(htmlFile, "<html><body><h1>Test</h1></body></html>");
   writeFileSync(join(testDir, "img.png"), PNG_BYTES);
   writeFileSync(join(testDir, "readme.md"), "![logo](./img.png)");
+  writeFileSync(join(testDir, "code.md"), "```ts\nconst a = 1;\n```\n");
   mkdirSync(join(testDir, "raw"), { recursive: true });
   writeFileSync(join(testDir, "raw", "note.md"), "# Raw Note");
   mkdirSync(join(testDir, "real"), { recursive: true });
@@ -210,6 +211,35 @@ describe("startServer / relative assets", () => {
     });
     return port;
   }
+
+  // Shiki loads its WASM engine on the first highlighted block, after the
+  // server is listening. Its loader calls `Response.prototype.bytes()`, which
+  // @hono/node-server's lightweight global `Response` does not implement.
+  it.each([
+    {
+      mode: "file",
+      contentType: "markdown",
+      targetPath: join(testDir, "code.md"),
+    },
+    { mode: "directory", targetPath: testDir },
+  ] as const)("keeps Response.prototype.bytes() working in $mode mode", async (config) => {
+    await startWithStyles(config);
+
+    const bytes = await new Response("ok").bytes();
+    expect(new TextDecoder().decode(bytes)).toBe("ok");
+  });
+
+  it("highlights code blocks rendered after the server starts", async () => {
+    const port = await startWithStyles({
+      mode: "file",
+      contentType: "markdown",
+      targetPath: join(testDir, "code.md"),
+    });
+
+    const page = await fetch(`http://localhost:${port}/`);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('class="shiki');
+  });
 
   it("serves assets next to the file in HTML file mode", async () => {
     const port = await getFreePort();
