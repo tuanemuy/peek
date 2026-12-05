@@ -29,9 +29,6 @@ importers:
       ignore:
         specifier: ^7.0.5
         version: 7.0.17
-      markdown-it:
-        specifier: ^14.1.1
-        version: 14.3.3
       markdown-it-async:
         specifier: ^2.2.0
         version: 2.2.0
@@ -63,9 +60,6 @@ importers:
       '@tsdown/css':
         specifier: 0.23.7
         version: 0.23.7(jiti@2.7.0)(postcss@8.5.34)(tsdown@0.23.7)(tsx@4.23.15)(yaml@2.8.2)
-      '@types/markdown-it':
-        specifier: ^14.1.2
-        version: 14.2.0
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.11
