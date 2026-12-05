@@ -82,7 +82,7 @@
     "tailwindcss": "^4.2.1",
     "tsdown": "0.23.7",
     "tsx": "^4.21.0",
-    "typescript": "^6.0.0",
+    "typescript": "^7.0.0",
     "vitest": "^4.0.18"
   }
 }
