@@ -1,3 +1,9 @@
+## [1.12.2](https://github.com/tuanemuy/peek/compare/v1.12.1...v1.12.2) (2026-12-05)
+
+### Bug Fixes
+
+* **deps:** update dependency @hono/node-server to v2 ([20f857c](https://github.com/tuanemuy/peek/commit/20f857c78f1aa6f713f198d8a1c93effd9000b10))
+
 ## [1.12.1](https://github.com/tuanemuy/peek/compare/v1.12.0...v1.12.1) (2026-12-04)
 
 
