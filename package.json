@@ -52,7 +52,7 @@
   "packageManager": "pnpm@10.34.9",
   "dependencies": {
     "@clack/prompts": "^1.0.1",
-    "@hono/node-server": "^1.19.9",
+    "@hono/node-server": "^2.0.0",
     "@mdit/plugin-tasklist": "^0.23.1",
     "@shikijs/markdown-it": "^4.0.1",
     "gunshi": "^0.37.0",
