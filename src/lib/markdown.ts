@@ -1,6 +1,5 @@
 import { tasklist } from "@mdit/plugin-tasklist";
 import { fromAsyncCodeToHtml } from "@shikijs/markdown-it/async";
-import type { RendererRule } from "markdown-it";
 import createMarkdownItAsync, { type MarkdownItAsync } from "markdown-it-async";
 import { codeToHtml } from "shiki";
 import { resolveMarkdownImageSrc } from "../core/url.js";
@@ -14,10 +13,14 @@ type RenderEnv = {
   readonly markdownPath: string;
 };
 
+// Typed from the instance because markdown-it-async bundles its own
+// markdown-it, whose major version can differ from other copies in the tree.
+type RenderRule = NonNullable<MarkdownItAsync["renderer"]["rules"]["image"]>;
+
 let md: MarkdownItAsync | null = null;
 let initPromise: Promise<void> | null = null;
 
-function withResolvedImageSrc(defaultRule: RendererRule): RendererRule {
+function withResolvedImageSrc(defaultRule: RenderRule): RenderRule {
   return (tokens, idx, options, env: RenderEnv, self) => {
     const token = tokens[idx];
     const src = token?.attrGet("src");
