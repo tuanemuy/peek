@@ -58,7 +58,7 @@
     "gunshi": "^0.37.0",
     "hono": "^4.12.3",
     "ignore": "^7.0.5",
-    "markdown-it": "^14.1.1",
+    "markdown-it": "^15.0.0",
     "markdown-it-async": "^2.2.0",
     "picocolors": "^1.1.1",
     "preact": "^10.28.4",
