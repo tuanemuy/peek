@@ -1,3 +1,21 @@
+## [1.12.4](https://github.com/tuanemuy/peek/compare/v1.12.3...v1.12.4) (2026-12-06)
+
+### Bug Fixes
+
+* **deps:** update dependency preact to v11 ([e348751](https://github.com/tuanemuy/peek/commit/e348751851cf8904274bd7e811f2a2dd14cb451d))
+
+## [1.12.3](https://github.com/tuanemuy/peek/compare/v1.12.2...v1.12.3) (2026-12-06)
+
+### Bug Fixes
+
+* **deps:** update dependency @mdit/plugin-tasklist to v1 ([ea03b7e](https://github.com/tuanemuy/peek/commit/ea03b7e03cc5db83e954a18742f8f76bb870c578))
+
+## [1.12.2](https://github.com/tuanemuy/peek/compare/v1.12.1...v1.12.2) (2026-12-05)
+
+### Bug Fixes
+
+* **deps:** update dependency @hono/node-server to v2 ([20f857c](https://github.com/tuanemuy/peek/commit/20f857c78f1aa6f713f198d8a1c93effd9000b10))
+
 ## [1.12.1](https://github.com/tuanemuy/peek/compare/v1.12.0...v1.12.1) (2026-12-04)
 
 
