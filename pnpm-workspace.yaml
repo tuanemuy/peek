@@ -1,0 +1,8 @@
+permissions:
+  # esbuild's postinstall only verifies its binary; the platform package
+  # installed as an optional dependency works without it.
+  esbuild:
+    build: false
+  # Keep dependency-shipped agent skills out of .claude/skills.
+  tsdown:
+    skills: false
