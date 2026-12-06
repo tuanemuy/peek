@@ -1,3 +1,9 @@
+## [1.12.4](https://github.com/tuanemuy/peek/compare/v1.12.3...v1.12.4) (2026-12-06)
+
+### Bug Fixes
+
+* **deps:** update dependency preact to v11 ([e348751](https://github.com/tuanemuy/peek/commit/e348751851cf8904274bd7e811f2a2dd14cb451d))
+
 ## [1.12.3](https://github.com/tuanemuy/peek/compare/v1.12.2...v1.12.3) (2026-12-06)
 
 ### Bug Fixes

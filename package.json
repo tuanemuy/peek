@@ -1,6 +1,6 @@
 {
   "name": "@makuja/peek",
-  "version": "1.12.3",
+  "version": "1.12.4",
   "description": "Markdown and HTML preview CLI with live reload",
   "type": "module",
   "bin": {
