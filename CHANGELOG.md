@@ -1,3 +1,9 @@
+## [1.12.5](https://github.com/tuanemuy/peek/compare/v1.12.4...v1.12.5) (2026-12-06)
+
+### Bug Fixes
+
+* keep @mdit/plugin-tasklist on the markdown-it 14 line ([b5fb5b2](https://github.com/tuanemuy/peek/commit/b5fb5b281ede791105a682a283a70e3b60613a3a))
+
 ## [1.12.4](https://github.com/tuanemuy/peek/compare/v1.12.3...v1.12.4) (2026-12-06)
 
 ### Bug Fixes
