@@ -7,6 +7,12 @@
       "description": "tsdown requires @tsdown/* at its own exact version, so they must update together",
       "matchPackageNames": ["tsdown", "@tsdown/**"],
       "groupName": "tsdown"
+    },
+    {
+      "description": "@mdit/plugin-tasklist 1.x requires markdown-it 15, but markdown-it-async parses with markdown-it 14",
+      "matchPackageNames": ["@mdit/plugin-tasklist"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }
